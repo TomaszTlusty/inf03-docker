@@ -1,0 +1,64 @@
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: inf03_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./www:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+    networks:
+      - inf03_net
+
+  php:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: inf03_php
+    volumes:
+      - ./www:/var/www/html
+    depends_on:
+      - mysql
+    networks:
+      - inf03_net
+
+  mysql:
+    image: mariadb:10.11
+    container_name: inf03_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: szkola
+      MYSQL_USER: uczen
+      MYSQL_PASSWORD: uczen
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    networks:
+      - inf03_net
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: inf03_phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: root
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      - mysql
+    networks:
+      - inf03_net
+
+networks:
+  inf03_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
